@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#222660">
+<title>Astro Slash</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='gold' d='M20 2L26 14 39 16 29 26 31 39 20 32 8 39 11 26 1 16 14 14Z'/%3E%3C/svg%3E">
+<link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body class="atHome">
+<canvas id="sky"></canvas>
+<canvas tabindex="0" id="game" aria-label="Astro Slash. Move with WASD or arrows, space to jump, J to slash, Shift to dash. Wait a second between sword swings for full power. Jump over landing waves. Defeat the aliens and the stage boss, then enter the portal."></canvas>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="starPaint" x2=".1" y2="1"><stop stop-color="#fff57c"/><stop offset=".5" stop-color="#ffdf23"/><stop offset="1" stop-color="#ffa10e"/></linearGradient>
+<linearGradient id="heartPaint" x2="0" y2="1"><stop stop-color="#ff91ab"/><stop offset=".32" stop-color="#ff4161"/><stop offset=".72" stop-color="#ff2c51"/><stop offset="1" stop-color="#c91450"/></linearGradient>
+<clipPath id="halfHeart" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath>
+<symbol id="heart" viewBox="0 0 40 38">
+<path d="M20 35C13 30 2 22 2 12C2 1 14 -1 20 7C27 -1 38 1 38 12C38 22 27 30 20 35Z" fill="url(#heartPaint)" stroke="#231845" stroke-width="3.1" stroke-linejoin="round"/>
+<path d="M7 13Q7 8 12 8" fill="none" stroke="#fff0ef" stroke-width="3.1" stroke-linecap="round"/>
+<path d="M18 30Q33 20 35 12Q35 22 20 32" fill="#c8004d"/></symbol>
+<symbol id="star" viewBox="0 0 44 44">
+<path d="M19 4Q22 -1 25 4L30 14L40 16Q45 17 41 22L33.5 29L35 39Q35 44 30 41L22 36.5L12 41Q7 43 8 37L9.5 29L3 22Q-1 17 4 16L15 14Z" fill="url(#starPaint)" stroke="#c66708" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M7 20L17 18L22 7" stroke="#fffec2" fill="none" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="alien" viewBox="0 0 52 48">
+<path d="M16 17L11 6M36 17L41 6" fill="none" stroke="#a6ef44" stroke-width="3.6"/>
+<g fill="#aeea3b"><circle cx="10" cy="6" r="4.5"/><circle cx="42" cy="6" r="4.5"/></g>
+<path fill="#7dc52c" d="M4 30Q4 10 26 10Q48 10 48 30Q48 43 26 43Q4 43 4 30"/><ellipse cx="26" cy="25" rx="21" ry="15" fill="#a9ed43"/>
+<g fill="white"><circle cx="17" cy="24" r="8.2"/><circle cx="35" cy="24" r="8.2"/></g>
+<g fill="#242043"><circle cx="18" cy="25" r="4.8"/><circle cx="34" cy="25" r="4.8"/><path d="M21 33Q26 35 31 33Q26 42 21 33"/></g>
+<circle cx="16.5" cy="23" r="1.7" fill="white"/><circle cx="32.5" cy="23" r="1.7" fill="white"/>
+<path d="M9 33l4 1m26 0l4-1" stroke="#f4887e" stroke-width="3" stroke-linecap="round"/>
+</symbol>
+<symbol id="sword" viewBox="0 0 48 56">
+<path d="M16 37L31 6L45 1L44 16L22 41Z" fill="#dfffff" stroke="#18123f" stroke-width="3" stroke-linejoin="round"/>
+<path d="M17 39L43 4L43 15L21 40Z" fill="#53e7ff"/>
+<path d="M15 37L4 50L10 54L20 40" fill="#f95849" stroke="#211945" stroke-width="3"/>
+<path d="M6 32L11 27L28 41L26 48L22 45L22 43L9 33Z" fill="#ffc421" stroke="#201543" stroke-linejoin="round" stroke-width="3"/>
+<path d="M12 30L25 41" stroke="#fffab5" stroke-width="2.3"/>
+</symbol>
+<symbol id="audio" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9Q2 8 3 8H6L11 4Q13 3 13 5V19Q13 21 11 20L6 16H3Q2 16 2 15Z"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9Q2 8 3 8H6L11 4Q13 3 13 5V19Q13 21 11 20L6 16H3Q2 16 2 15Z"/><path d="M16.5 9L22 15M22 9L16.5 15"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="5"/></symbol>
+<symbol id="gun" viewBox="0 0 48 48"><g transform="rotate(-31 24 24)" stroke="#281944" stroke-width="3" stroke-linejoin="round"><path fill="#ff56ad" d="M5 13H32V26H17L16 38H7L9 25H5Z"/><path fill="#b4faff" d="M32 15H43V24H32Z"/><path fill="#583a97" d="M12 8H25V13H12Z"/></g></symbol>
+<symbol id="jump" viewBox="0 0 24 24"><path d="M5 12L12 5L19 12M12 6V19M6 21H18"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2L5 14H11L10 22L19 10H13Z" fill="white"/></symbol>
+<symbol id="gear" viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M13 1h6l1 4 3 1 4-1 3 5-3 3v5l3 3-3 5-4-1-3 2-1 4h-6l-1-4-3-2-4 1-3-5 3-3v-5l-3-3 3-5 4 1 3-1ZM16 10a6 6 0 1 0 .001 12A6 6 0 0 0 16 10Z"/></symbol>
+<symbol id="left" viewBox="0 0 32 32"><path fill="currentColor" d="M20 4C22 2 25 3 25 6V26C25 29 22 30 20 28L6 18Q3 16 6 14Z"/></symbol>
+</defs></svg>
+<main id="home" aria-label="Main menu">
+ <div class="homePanel">
+  <div id="wordmark" role="img" aria-label="Astro Slash">
+   <svg viewBox="0 0 520 298" aria-hidden="true">
+    <defs>
+     <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop stop-color="#fff" offset=".44"/><stop stop-color="#cbf5ff" offset=".86"/><stop stop-color="#93d4ff" offset="1"/></linearGradient>
+     <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffffa3"/><stop stop-color="#ffeb3c" offset=".38"/><stop stop-color="#ffc71a" offset=".8"/><stop stop-color="#ff9924" offset="1"/></linearGradient>
+     <path id="sparkle" d="M0 -20Q2 -2 16 0Q2 2 0 20Q-2 2 -16 0Q-2 -2 0 -20" fill="#fff"/>
+     <text id="astroLetters" x="242" y="121" textLength="395" lengthAdjust="spacingAndGlyphs">ASTRO</text>
+     <text id="slashLetters" x="272" y="236" textLength="418" lengthAdjust="spacingAndGlyphs">SLASH</text>
+    </defs>
+    <g transform="translate(23 0) skewX(-9)" stroke-linejoin="round" text-anchor="middle" font-family="Title" font-size="155" letter-spacing="-3">
+     <g stroke="#100f39" stroke-width="28"><use href="#astroLetters" y="11"/><use href="#astroLetters"/><use href="#slashLetters" y="13"/><use href="#slashLetters"/></g>
+     <g paint-order="stroke fill"><use href="#astroLetters" y="11" fill="#5499ed" stroke="#13133f" stroke-width="9"/><use href="#astroLetters" fill="url(#ice)" stroke="#101039" stroke-width="5"/>
+      <use href="#slashLetters" y="13" fill="#ee5c1c" stroke="#120f39" stroke-width="18"/><use href="#slashLetters" fill="url(#sun)" stroke="#140e3c" stroke-width="6"/></g>
+    </g>
+    <use href="#sparkle" transform="translate(57 34) scale(1.1)"/>
+    <use href="#sparkle" transform="translate(469 125) scale(.95)"/>
+    <use href="#sparkle" transform="translate(125 220) scale(.68)"/>
+    <use href="#star" x="456" y="26" width="56" height="56" transform="rotate(17 484 54)"/>
+    <use href="#star" x="3" y="140" width="38" height="38" transform="rotate(-14 20 158)"/>
+   </svg>
+  </div>
+  <div class="launch">
+   <button id="play" class="gold"><svg aria-hidden="true"><use href="#left"/></svg>Play</button>
+   <div id="difficulty" role="group" aria-label="Difficulty">
+    <button id="easier" aria-label="Previous difficulty"><svg><use href="#left"/></svg></button>
+    <button id="currentDifficulty" aria-live="polite"><small>Difficulty</small><span id="modeName">Medium</span></button>
+    <button id="harder" aria-label="Next difficulty"><svg><use href="#left"/></svg></button>
+   </div>
+   <button id="preferences"><svg><use href="#gear"/></svg>Settings</button>
+  </div>
+ </div>
+</main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+ <h2 id="settingsTitle">Settings</h2>
+ <label for="volume">Sound effects <output id="loudness" for="volume">80%</output></label>
+ <input id="volume" type="range" min="0" max="100" step="5" value="80">
+ <label>Screen shake <input id="shakeToggle" type="checkbox" role="switch" checked></label>
+ <label>Mini-map <input id="radarToggle" type="checkbox" role="switch" checked></label>
+ <button id="done" class="gold">Done</button>
+</dialog>
+<div id="status">
+ <div id="brand"><div id="logo" aria-label="Astro Slash"><span>ASTRO</span><svg><use href="#sword"/></svg><span>SLASH</span></div>
+ <div id="hearts" aria-label="Five hearts"></div>
+ <div id="power" role="meter" aria-label="Sword charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+  <svg><use href="#sword"/></svg><div><i></i></div><span>100%</span>
+ </div></div>
+ <div id="bossHud" hidden>
+  <div class="bossTitle">
+   <svg viewBox="0 0 36 32" aria-hidden="true">
+    <path fill="#ffbd20" stroke="#ffed82" stroke-width="2" stroke-linejoin="round" d="M4 9l8 6 6-11 6 11 8-6-3 15H7Z"/><path d="M8 28h20" stroke="#ffdf4b" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M18 13l3 4-3 4-3-4Z" fill="#ff3654"/>
+   </svg>
+   <span id="bossName"></span><span id="bossAction"></span>
+  </div>
+  <div id="bossLife" role="meter" aria-valuemin="0" aria-valuemax="100">
+   <div><b></b><i></i></div>
+  </div>
+ </div>
+ <div class="pill" id="counts">
+  <div id="killCounter" title="Aliens defeated"><svg><use href="#alien"/></svg><span id="kills">0</span><small id="totalKills">/ 9</small></div>
+  <i></i>
+  <div id="starCounter" title="Stars collected"><svg><use href="#star"/></svg><span id="stars">0</span><small id="totalStars">/ 16</small></div>
+ </div>
+ <div id="actions">
+ <button id="audioBtn" title="Mute sound (M)" aria-label="Mute sound"><svg><use href="#audio"/></svg></button>
+ <button id="fullBtn" title="Full screen (F)" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+ <button id="pauseBtn" title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+ </div>
+</div>
+<canvas width="284" height="284" id="radar" hidden aria-label="Map. Your marker is white, aliens are red and power-ups are yellow."></canvas>
+<div id="buffs"></div>
+<div id="toast" role="status"></div>
+<div id="hit"></div>
+<div id="controls" class="pill">
+ <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div><i></i>
+ <div><kbd>Space</kbd> <span id="jumpHint">Jump</span></div><i></i>
+ <div><kbd>J</kbd> <span id="slashHint">Slash</span></div><i></i>
+ <div id="dashLabel"><kbd>Shift</kbd> Dash</div>
+</div>
+<div id="touch">
+ <div id="stick"><span></span></div>
+ <button aria-label="Jump" id="jumpBtn"><svg><use href="#jump"/></svg></button>
+ <button aria-label="Slash" id="slashBtn"><svg><use href="#sword"/></svg></button>
+ <button aria-label="Dash" id="dashBtn"><svg><use href="#bolt"/></svg></button>
+</div>
+<div id="menu" hidden>
+ <section role="dialog" aria-modal="true" aria-labelledby="heading">
+ <div class="eyebrow" id="levelName"></div>
+ <h1 id="heading"></h1>
+ <p id="summary"></p>
+ <button id="primary"></button>
+ <button id="secondary"></button>
+ <div id="menuLinks"><button id="pauseSettings">Settings</button><button id="quit">Quit to menu</button></div>
+ </section>
+</div>
+<div id="fade"></div>
+<noscript>Enable JavaScript to play Astro Slash.</noscript>
+<script src="audio.js"></script><script src="sky.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
